@@ -10,6 +10,8 @@ navbar:
       href: Teaching.html
     - text: "CV"
       href: CV.html
+    - text: "Yucca Game"
+      href: yucca-patch.html
       
 exclude:
   - archive

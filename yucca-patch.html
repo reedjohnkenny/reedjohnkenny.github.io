@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night at the yucca patch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bitter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E7EBE1; --surface:#F7F8F3; --surface-2:#DCE2D3; --ink:#1E2923; --muted:#55615A; --line:#C3CCBB;
+  --stalk:#6B8A5A; --petal:#FFFDF1; --petal-edge:#CFC8A6; --pollen:#D29A12;
+  --pol:#2B6AA3; --che:#A9355D; --pip-pol:#2B6AA3; --pip-che:#A9355D;
+  --fruit:#86A960; --fruit-edge:#4B6B35; --abort:#9DA59A; --focus:#2B6AA3; --btn-ink:#FFFFFF;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151A24; --surface:#1E2532; --surface-2:#283142; --ink:#E6EAE0; --muted:#A2AB9E; --line:#38424F;
+    --stalk:#7FA06C; --petal:#F1ECD5; --petal-edge:#8D876C; --pollen:#EDB834;
+    --pol:#78ADDD; --che:#E47CA2; --pip-pol:#2B6AA3; --pip-che:#A9355D;
+    --fruit:#8BB463; --fruit-edge:#BEDA9F; --abort:#4C5462; --focus:#78ADDD; --btn-ink:#10151E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151A24; --surface:#1E2532; --surface-2:#283142; --ink:#E6EAE0; --muted:#A2AB9E; --line:#38424F;
+  --stalk:#7FA06C; --petal:#F1ECD5; --petal-edge:#8D876C; --pollen:#EDB834;
+  --pol:#78ADDD; --che:#E47CA2; --pip-pol:#2B6AA3; --pip-che:#A9355D;
+  --fruit:#8BB463; --fruit-edge:#BEDA9F; --abort:#4C5462; --focus:#78ADDD; --btn-ink:#10151E;
+  color-scheme: dark;
+}
+:root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+*,*::before,*::after{ box-sizing:inherit; }
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; font-size:16px; line-height:1.5; }
+h1,h2,h3{ font-family:"Bitter", Georgia, "Times New Roman", serif; line-height:1.2; margin:0; }
+button{ font:inherit; }
+:focus-visible{ outline:3px solid var(--focus); outline-offset:2px; }
+
+.top{ display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-end; justify-content:space-between; padding:20px clamp(16px,3vw,32px) 12px; max-width:1280px; margin:0 auto; }
+.top h1{ font-size:clamp(1.6rem,3.2vw,2.3rem); font-weight:800; letter-spacing:-0.01em; }
+.top .sub{ margin:4px 0 0; color:var(--muted); max-width:60ch; }
+.status{ display:flex; flex-wrap:wrap; gap:8px; }
+.chip{ background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:.9rem; white-space:nowrap; }
+.chip b{ font-weight:700; }
+.chip.pol b{ color:var(--pol); } .chip.che b{ color:var(--che); }
+
+main{ max-width:1280px; margin:0 auto; padding:0 clamp(16px,3vw,32px) 40px; }
+
+/* Role screen */
+.roles{ padding:12px 0 24px; }
+.roles .intro{ max-width:66ch; font-size:1.08rem; margin:0 0 20px; }
+.role-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+.role{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+.role h2{ font-size:1.3rem; }
+.role p{ margin:0; color:var(--muted); flex:1; }
+.role .goal{ color:var(--ink); }
+.role .swatch{ width:36px; height:36px; }
+.watch-link{ margin-top:18px; background:none; border:none; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:4px 0; }
+
+.btn{ border-radius:10px; padding:10px 16px; border:1.5px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; font-weight:700; }
+.btn.primary{ background:var(--ink); color:var(--bg); }
+.btn:disabled{ opacity:.45; cursor:not-allowed; }
+.btn.quiet{ border-color:var(--line); font-weight:400; padding:7px 12px; }
+
+/* Game layout */
+.game{ display:grid; grid-template-columns:minmax(0,1fr) 360px; grid-template-areas:"patch side"; gap:20px; align-items:start; }
+.game[hidden]{ display:none; }
+.patch{ grid-area:patch; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.side{ grid-area:side; display:flex; flex-direction:column; gap:14px; position:sticky; top:calc(12px + env(safe-area-inset-top,0px)); }
+@media (max-width:960px){
+  .game{ grid-template-columns:minmax(0,1fr); grid-template-areas:none; }
+  .side{ display:contents; }
+  .side > .panel{ grid-area:auto; order:3; }
+  .side > .panel.phase{ order:1; }
+  .patch{ grid-area:auto; order:2; }
+}
+@media (max-width:620px){ .patch{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } }
+
+.panel{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; }
+.panel h2{ font-size:1.1rem; margin-bottom:8px; }
+.steps{ margin:0 0 10px; padding-left:1.4em; font-size:.92rem; color:var(--muted); }
+.steps li{ padding:1px 0; }
+.steps li.done{ text-decoration:line-through; text-decoration-color:var(--line); }
+.steps li.now{ color:var(--ink); font-weight:700; }
+.instr{ margin:0 0 8px; }
+.eggs{ margin:0 0 8px; font-weight:700; }
+.per-visit{ display:flex; align-items:center; gap:10px; margin:0 0 8px; flex-wrap:wrap; }
+.pv-buttons{ display:flex; gap:6px; }
+.pv{ width:38px; height:38px; border-radius:50%; border:1.5px solid var(--pol); background:transparent; color:var(--ink); font-weight:700; cursor:pointer; }
+.pv.on{ background:var(--pip-pol); border-color:var(--pip-pol); color:#fff; }
+.toast{ min-height:1.5em; margin:0 0 10px; color:var(--muted); font-style:italic; }
+.actions{ display:flex; flex-wrap:wrap; gap:8px; }
+.feedback{ margin-top:12px; }
+.feedback p{ margin:0 0 8px; }
+.feedback .over{ border-left:4px solid var(--che); padding-left:10px; }
+.note{ font-size:.92rem; color:var(--muted); }
+
+/* Plants */
+.plant{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 12px 6px; display:flex; flex-direction:column; }
+.plant.mine{ border:2px solid var(--fruit-edge); }
+.plant header{ display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-bottom:8px; }
+.plant h3{ font-size:1rem; }
+.plant .seeds{ font-size:.88rem; color:var(--muted); }
+.stalk{ display:grid; grid-template-columns:1fr 12px 1fr; gap:6px 4px; width:100%; max-width:170px; margin:0 auto; }
+.stem{ grid-column:2; grid-row:1 / span 4; justify-self:center; width:4px; border-radius:2px; background:var(--stalk); }
+.rosette{ display:block; width:100%; max-width:170px; height:30px; margin:-2px auto 0; }
+.rosette path{ fill:var(--stalk); }
+
+.flower{ position:relative; width:100%; aspect-ratio:1 / 1; border:1.5px solid var(--petal-edge); background:var(--petal);
+  border-radius:50% 50% 44% 44% / 58% 58% 42% 42%; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:3px; padding:16% 10% 8%; cursor:default; color:var(--ink); }
+.flower.fruit{ background:var(--fruit); border-color:var(--fruit-edge); border-radius:42% 42% 46% 46% / 30% 30% 70% 70%; }
+.flower.aborted, .flower.late{ background:transparent; border:1.5px dashed var(--abort); }
+.flower.aborted .pip, .flower.late .pip{ opacity:.5; }
+.flower.actionable{ cursor:pointer; }
+.flower.actionable:hover{ transform:translateY(-1px); box-shadow:0 0 0 2px var(--focus); }
+.flower.keep{ box-shadow:0 0 0 3px var(--fruit-edge); }
+.flower.marked{ box-shadow:0 0 0 3px var(--che); }
+.flower .pollen{ position:absolute; top:7%; left:50%; width:22%; height:12%; transform:translateX(-50%); border-radius:50%; background:var(--pollen); }
+.flower .x{ position:absolute; top:2px; right:4px; color:var(--muted); font-size:.75rem; line-height:1; pointer-events:none; }
+.pip{ width:9px; height:9px; border-radius:50%; background:var(--pip-pol); flex:none; }
+.pip.c{ background:var(--pip-che); }
+.pip.you{ outline:2px solid var(--ink); outline-offset:1px; }
+.pip.dead{ opacity:.3; }
+.flower.aborted .pip.you, .flower.late .pip.you{ outline-color:var(--abort); }
+
+.legend{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; font-size:.88rem; margin-bottom:10px; }
+.legend span{ display:flex; align-items:center; gap:8px; }
+.lg{ width:14px; height:14px; flex:none; border-radius:50%; }
+.lg.flw{ background:var(--petal); border:1.5px solid var(--petal-edge); }
+.lg.frt{ background:var(--fruit); border:1.5px solid var(--fruit-edge); border-radius:40% 40% 50% 50% / 30% 30% 70% 70%; }
+.lg.drp{ border:1.5px dashed var(--abort); }
+.lg.pln{ background:var(--pollen); border-radius:50%; height:8px; }
+
+details{ border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+summary{ cursor:pointer; font-weight:700; }
+.settings{ display:grid; grid-template-columns:1fr auto; gap:8px 10px; align-items:center; margin:10px 0; font-size:.92rem; }
+.settings input, .settings select{ font:inherit; width:6.5em; padding:4px 6px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+.assume p{ margin:8px 0; font-size:.92rem; }
+
+.chart{ margin:0 0 12px; }
+.chart figcaption{ font-size:.9rem; margin-bottom:2px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+.chart figcaption .k{ display:inline-flex; align-items:center; gap:5px; color:var(--muted); }
+.chart figcaption .k i{ width:12px; height:3px; display:inline-block; border-radius:2px; }
+.chart svg{ width:100%; height:auto; display:block; overflow:visible; }
+.chart text{ fill:var(--muted); font-size:10px; font-family:"Atkinson Hyperlegible", system-ui, sans-serif; }
+.empty{ color:var(--muted); font-size:.92rem; margin:0; }
+
+@media (prefers-reduced-motion: reduce){ .flower.actionable:hover{ transform:none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Night at the yucca patch</h1>
+    <p class="sub">Pollinating moths, cheater moths, and the yuccas that feed them both</p>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+<main>
+  <section id="roleScreen" class="roles">
+    <p class="intro">Yucca moths carry pollen to yucca flowers and lay eggs inside them, and their larvae eat some of the seeds. Cheater moths skip the pollinating and lay eggs in fruit that others have already set. Pick a role, play a season at a time, and watch who comes out ahead over the generations.</p>
+    <div class="role-grid">
+      <article class="role">
+        <svg class="swatch" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12" style="fill:var(--pip-pol)"/><circle cx="18" cy="9" r="4" style="fill:var(--pollen)"/></svg>
+        <h2>Pollinating moth</h2>
+        <p>You carry 12 eggs but have time for only 3 flower visits. Choose how many eggs to lay per visit, and where.</p>
+        <p class="goal">Goal: as many surviving larvae as possible. Overload a flower and the yucca drops it.</p>
+        <button class="btn primary" data-role="pollinator">Play as a pollinator</button>
+      </article>
+      <article class="role">
+        <svg class="swatch" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12" style="fill:var(--pip-che)"/></svg>
+        <h2>Cheater moth</h2>
+        <p>Carry no pollen. Arrive after the yuccas have chosen which fruit to keep, and lay in those.</p>
+        <p class="goal">Goal: as many surviving larvae as possible, using fruit you didn’t help make.</p>
+        <button class="btn primary" data-role="cheater">Play as a cheater</button>
+      </article>
+      <article class="role">
+        <svg class="swatch" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 30 C10 22 10 12 18 6 C26 12 26 22 18 30Z" style="fill:var(--fruit)"/></svg>
+        <h2>Yucca</h2>
+        <p>Pick which pollinated flowers to ripen, then decide whether to drop fruit that cheaters have filled.</p>
+        <p class="goal">Goal: as many uneaten seeds as possible.</p>
+        <button class="btn primary" data-role="yucca">Play as a yucca</button>
+      </article>
+    </div>
+    <button class="watch-link" data-role="watch">Or just watch the computer play every role</button>
+  </section>
+
+  <div id="game" class="game" hidden>
+    <aside class="side">
+      <section class="panel phase" aria-live="polite">
+        <h2 id="phaseTitle">This season</h2>
+        <ol id="phaseList" class="steps"></ol>
+        <p id="instr" class="instr"></p>
+        <p id="eggs" class="eggs"></p>
+        <div id="perVisit" class="per-visit" hidden><span id="pvLabel">Eggs per visit</span><div class="pv-buttons" role="group" aria-labelledby="pvLabel"></div></div>
+        <p id="toast" class="toast"></p>
+        <div class="actions"><button id="primary" class="btn primary"></button></div>
+        <div id="feedback" class="feedback"></div>
+      </section>
+      <section class="panel">
+        <h2>Over the generations</h2>
+        <div id="charts"></div>
+      </section>
+      <section class="panel">
+        <div class="legend">
+          <span><i class="lg" style="background:var(--pip-pol)"></i>Pollinator egg</span>
+          <span><i class="lg" style="background:var(--pip-che)"></i>Cheater egg</span>
+          <span><i class="lg" style="outline:2px solid var(--ink);outline-offset:1px;background:var(--surface-2)"></i>Your egg</span>
+          <span><i class="lg pln"></i>Pollen received</span>
+          <span><i class="lg flw"></i>Open flower</span>
+          <span><i class="lg frt"></i>Young fruit</span>
+          <span><i class="lg drp"></i>Dropped</span>
+        </div>
+        <div class="actions">
+          <button id="skip" class="btn quiet">Skip ahead 10 generations</button>
+          <button id="changeRole" class="btn quiet">Change role</button>
+        </div>
+        <details>
+          <summary>Model settings</summary>
+          <div class="settings">
+            <label for="setP">Starting pollinators</label><input id="setP" type="number" min="1" max="30">
+            <label for="setC">Starting cheaters</label><input id="setC" type="number" min="0" max="30">
+            <label for="setThr">Yuccas drop flowers with this many eggs</label>
+            <select id="setThr"><option value="2">2 or more</option><option value="3">3 or more</option><option value="4">4 or more</option><option value="5">5 or more</option><option value="0">Never</option></select>
+            <label for="setFruits">Fruits each yucca can ripen</label><input id="setFruits" type="number" min="1" max="8">
+            <label for="setEggs">Eggs per pollinator</label><input id="setEggs" type="number" min="2" max="16">
+            <label for="setVisits">Flower visits per pollinator</label><input id="setVisits" type="number" min="1" max="8">
+            <label for="setSucc">Chance a visit pollinates (%)</label><input id="setSucc" type="number" min="10" max="100">
+          </div>
+          <button id="apply" class="btn quiet">Apply and restart</button>
+        </details>
+        <details class="assume">
+          <summary>What the model assumes</summary>
+          <p>Each fruit holds 120 seeds and each larva eats 15, so a fruit feeds at most 6 larvae. Pollinator larvae hatch first and get priority; cheater larvae fill whatever room is left.</p>
+          <p>Pollinators carry 12 eggs but have time for only 3 flower visits, so eggs left over at the end are wasted. Each pollinator has an inherited habit of laying 1 to 4 eggs per visit. Laying more per visit uses more of her eggs but crowds them into fewer flowers. Daughters inherit their mother’s habit, which occasionally shifts by one egg up or down.</p>
+          <p>Each yucca drops flowers with no pollen or too many eggs, then ripens a random few of the rest, up to its limit. Real yuccas drop most of their flowers, mainly because fruit is costly.</p>
+          <p>Computer pollinators tend to avoid flowers that already hold eggs. Cheaters lay 6 eggs, one at a time, into young fruit and favor fruit with fewer eggs.</p>
+          <p>About a third of larvae survive to become next year’s moths, up to a limit of 14 moths. The mix of pollinators and cheaters next year matches the mix of larvae this year. Pollen quality, moth lifespans, and plant population changes are left out.</p>
+        </details>
+      </section>
+    </aside>
+    <section class="patch" id="patch" aria-label="Yucca patch"></section>
+  </div>
+</main>
+
+<script>
+const P = { plants:6, flowers:8, fruitsPerPlant:3, eggs:12, visits:3, cheaterEggs:6, threshold:3, success:0.85, seedsPerFruit:120, seedsPerLarva:15, capacity:6, cap:14, survival:0.35, startP:10, startC:0, mutation:0.1, maxGreed:4 };
+let S = null;
+
+function capacity(){ return P.capacity; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pickWeighted(items, w){
+  let tot=0; const ws=items.map(x=>{ const v=w(x); tot+=v; return v; });
+  if(!items.length || tot<=0) return null;
+  let r=Math.random()*tot;
+  for(let i=0;i<items.length;i++){ r-=ws[i]; if(r<=0) return items[i]; }
+  return items[items.length-1];
+}
+function plural(n, one, many){ return n===1 ? one : (many || one+'s'); }
+
+const PHASES = {
+  pollinator:[
+    {id:'aiPol', part:'first', label:'Early pollinators visit'},
+    {id:'playerPol', label:'You visit flowers'},
+    {id:'aiPol', part:'rest', label:'Late pollinators visit'},
+    {id:'absc', label:'Yuccas drop flowers'},
+    {id:'aiChe', part:'all', label:'Cheaters lay in young fruit'},
+    {id:'results', label:'Larvae feed and seeds ripen'}],
+  cheater:[
+    {id:'aiPol', part:'all', label:'Pollinators visit'},
+    {id:'absc', label:'Yuccas drop flowers'},
+    {id:'aiChe', part:'first', label:'Early cheaters arrive'},
+    {id:'playerChe', label:'You lay in young fruit'},
+    {id:'aiChe', part:'rest', label:'Late cheaters arrive'},
+    {id:'results', label:'Larvae feed and seeds ripen'}],
+  yucca:[
+    {id:'aiPol', part:'all', label:'Pollinators visit'},
+    {id:'playerAbsc', label:'You choose fruit to ripen'},
+    {id:'aiChe', part:'all', label:'Cheaters lay in young fruit'},
+    {id:'playerLate', label:'You may drop damaged fruit'},
+    {id:'results', label:'Larvae feed and seeds ripen'}],
+  watch:[
+    {id:'aiPol', part:'all', label:'Pollinators visit'},
+    {id:'absc', label:'Yuccas drop flowers'},
+    {id:'aiChe', part:'all', label:'Cheaters lay in young fruit'},
+    {id:'results', label:'Larvae feed and seeds ripen'}]
+};
+
+function startGreed(n){ return shuffle(Array.from({length:n}, (_,i)=>(i%P.maxGreed)+1)); }
+function meanOf(a){ return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null; }
+function makeSeason(role, pop){
+  const greed=[...pop.greed];
+  if(role==='pollinator' && greed.length) greed.splice(Math.floor(Math.random()*greed.length),1);
+  const nAICh = Math.max(0, pop.C - (role==='cheater'?1:0));
+  return {
+    role, pop:{P:pop.P, C:pop.C, greed:[...pop.greed]},
+    plants: Array.from({length:P.plants}, ()=>Array.from({length:P.flowers}, ()=>({pollinated:false, eggs:[], status:'flower', reason:null}))),
+    aiPol: greed.map(g=>({g, eggs:P.eggs, visits:P.visits})),
+    aiChe: Array.from({length:nAICh}, ()=>({eggs:P.cheaterEggs})),
+    phases: PHASES[role], pi:0, eggsLeft:0, visitsLeft:0, perVisit:Math.min(2,P.maxGreed), keep:new Set(), late:new Set(),
+    note:'', toast:'', result:null, cheWasted:0, yourUnlaid:0
+  };
+}
+function allFlowers(s){ const out=[]; s.plants.forEach((pl,p)=>pl.forEach((f,i)=>out.push({p,i,f}))); return out; }
+function openFlowers(s){ return allFlowers(s).filter(o=>o.f.status==='flower'); }
+function fruitsOf(s){ return allFlowers(s).filter(o=>o.f.status==='fruit'); }
+
+function aiPollinate(s, part){
+  const first=Math.max(1, Math.floor(P.visits/2));
+  const budget=s.aiPol.map(m=> part==='first' ? Math.min(m.visits, first) : m.visits);
+  let laid=0, newly=0;
+  while(budget.some((b,j)=>b>0 && s.aiPol[j].eggs>0)){
+    for(let j=0;j<s.aiPol.length;j++){
+      const m=s.aiPol[j];
+      if(budget[j]<=0 || m.eggs<=0) continue;
+      const t=pickWeighted(openFlowers(s), o=>Math.pow(0.3, o.f.eggs.length));
+      if(!t){ budget.fill(0); break; }
+      const k=Math.min(m.eggs, m.g);
+      for(let e=0;e<k;e++) t.f.eggs.push({t:'P', you:false, g:m.g});
+      m.eggs-=k; m.visits--; budget[j]--; laid+=k;
+      if(!t.f.pollinated && Math.random()<P.success){ t.f.pollinated=true; newly++; }
+    }
+  }
+  const unlaid = part==='first' ? 0 : s.aiPol.reduce((a,m)=>a+m.eggs,0);
+  return {moths:s.aiPol.length, laid, newly, unlaid};
+}
+function aiCheat(s, part){
+  const n=s.aiChe.length;
+  const budgets=s.aiChe.map(m=> part==='first' ? Math.min(m.eggs, Math.floor(P.cheaterEggs/2)) : m.eggs);
+  let laid=0, wasted=0;
+  while(budgets.some(b=>b>0)){
+    for(let j=0;j<n;j++){
+      if(budgets[j]<=0) continue;
+      const t=pickWeighted(fruitsOf(s), o=>1/(1+o.f.eggs.length));
+      if(!t){ for(let q=0;q<n;q++){ wasted+=budgets[q]; s.aiChe[q].eggs-=budgets[q]; budgets[q]=0; } break; }
+      t.f.eggs.push({t:'C', you:false}); budgets[j]--; s.aiChe[j].eggs--; laid++;
+    }
+  }
+  s.cheWasted+=wasted;
+  return {moths:n, laid, wasted};
+}
+function abscPlant(s, p, counts){
+  const fl=s.plants[p];
+  const cands=[];
+  fl.forEach((f,i)=>{
+    if(!f.pollinated){ f.status='aborted'; f.reason='pollen'; counts.pollen++; }
+    else if(P.threshold>0 && f.eggs.length>=P.threshold){ f.status='aborted'; f.reason='eggs'; counts.eggs++; }
+    else cands.push(i);
+  });
+  shuffle(cands);
+  cands.forEach((i,k)=>{
+    if(k<P.fruitsPerPlant){ fl[i].status='fruit'; counts.fruits++; }
+    else { fl[i].status='aborted'; fl[i].reason='resources'; counts.resources++; }
+  });
+}
+function runAbsc(s, skip){
+  const counts={pollen:0, eggs:0, resources:0, fruits:0};
+  for(let p=0;p<P.plants;p++){ if(p!==skip) abscPlant(s,p,counts); }
+  return counts;
+}
+function computeResults(s){
+  const cap=capacity();
+  let polL=0, cheL=0, yourL=0, yourEggs=0, cheKilledLate=0;
+  const fates={}, polGreeds=[];
+  const plantSeeds=s.plants.map(fl=>{
+    let seeds=0;
+    fl.forEach(f=>{
+      if(f.status==='fruit'){
+        const pol=shuffle(f.eggs.filter(e=>e.t==='P')), che=shuffle(f.eggs.filter(e=>e.t==='C'));
+        pol.forEach((e,k)=>{ e.fate = k<cap ? 'survived' : 'crowded'; });
+        const slots=Math.max(0, cap-pol.length);
+        che.forEach((e,k)=>{ e.fate = k<slots ? 'survived' : 'crowded'; });
+        const larvae=f.eggs.filter(e=>e.fate==='survived').length;
+        f.seeds=Math.max(0, P.seedsPerFruit - larvae*P.seedsPerLarva);
+        seeds+=f.seeds;
+      } else {
+        f.eggs.forEach(e=>{ e.fate=f.reason||'pollen'; });
+        if(f.status==='late') cheKilledLate+=f.eggs.filter(e=>e.t==='C').length;
+        f.seeds=0;
+      }
+      f.eggs.forEach(e=>{
+        if(e.fate==='survived'){ if(e.t==='P'){ polL++; polGreeds.push(e.g); } else cheL++; }
+        if(e.you){ yourEggs++; fates[e.fate]=(fates[e.fate]||0)+1; if(e.fate==='survived') yourL++; }
+      });
+    });
+    return seeds;
+  });
+  const meanSeeds=plantSeeds.reduce((a,b)=>a+b,0)/plantSeeds.length;
+  const myFruits=s.plants[0].filter(f=>f.status==='fruit').length;
+  return {polL, cheL, yourL, yourEggs, fates, plantSeeds, meanSeeds, cheKilledLate, myFruits, polGreeds,
+    polPer: s.pop.P? polL/s.pop.P : 0, chePer: s.pop.C? cheL/s.pop.C : null};
+}
+function nextPop(res){
+  const total=res.polL+res.cheL;
+  if(total===0) return {P:0, C:0, greed:[]};
+  const N=Math.min(P.cap, Math.round(P.survival*total));
+  const Pn=Math.round(N*res.polL/total);
+  const greed=[];
+  for(let k=0;k<Pn;k++){
+    let g=res.polGreeds[Math.floor(Math.random()*res.polGreeds.length)];
+    if(Math.random()<P.mutation) g=Math.max(1, Math.min(P.maxGreed, g+(Math.random()<0.5?-1:1)));
+    greed.push(g);
+  }
+  return {P:Pn, C:N-Pn, greed};
+}
+function recordHistory(gen, pop, res){
+  S.history.push({gen, P:pop.P, C:pop.C, share: (pop.P+pop.C)? pop.C/(pop.P+pop.C) : 0,
+    polPer:res.polPer, chePer:res.chePer, meanSeeds:res.meanSeeds, greed:meanOf(pop.greed)});
+}
+
+/* ---------- Game flow ---------- */
+function newGame(role){
+  P.cap=Math.max(14, P.startP+P.startC);
+  S={ role, gen:1, pop:{P:P.startP, C:P.startC, greed:startGreed(P.startP)}, history:[], season:null, over:null, msg:'' };
+  if(role==='cheater' && S.pop.C<1) S.pop.C=1;
+  startSeason();
+}
+function startSeason(){
+  if(S.pop.P===0){ S.over=true; S.season=null; render(); return; }
+  S.season=makeSeason(S.role, S.pop);
+  enterPhase();
+}
+function phase(){ return S.season.phases[S.season.pi]; }
+function enterPhase(){
+  const s=S.season, ph=phase();
+  s.toast='';
+  const thrText = P.threshold>0 ? `Yuccas drop any flower holding ${P.threshold} or more eggs, then ripen ${P.fruitsPerPlant} of the remaining pollinated flowers, chosen at random.` : `This season the yuccas don’t screen egg loads; each ripens ${P.fruitsPerPlant} pollinated flowers chosen at random.`;
+  if(ph.id==='aiPol'){
+    const r=aiPollinate(s, ph.part);
+    const who = ph.part==='first' ? `${r.moths} other ${plural(r.moths,'pollinator')} made their first visits` : ph.part==='rest' ? `The other pollinators made their remaining visits` : `${r.moths} ${plural(r.moths,'pollinator')} visited`;
+    s.note = r.moths ? `${who}, laying ${r.laid} ${plural(r.laid,'egg')} and pollinating ${r.newly} new ${plural(r.newly,'flower')}.` : 'No other pollinators are flying this season.';
+    if(r.unlaid) s.note+=` They ran out of visits with ${r.unlaid} ${plural(r.unlaid,'egg')} still unlaid.`;
+    if(ph.part==='first') s.note+=' Look at where they put their eggs before you choose.';
+  } else if(ph.id==='playerPol'){
+    s.eggsLeft=P.eggs; s.visitsLeft=P.visits;
+    s.note=`You carry ${P.eggs} eggs but have time for only ${P.visits} flower ${plural(P.visits,'visit')}, and any eggs you don’t lay are wasted. Choose how many eggs to lay per visit, then tap an open flower. ${thrText}`;
+  } else if(ph.id==='absc'){
+    const c=runAbsc(s,-1);
+    s.note=`Yuccas dropped ${c.pollen} ${plural(c.pollen,'flower')} with no pollen, ${c.eggs} with too many eggs, and ${c.resources} more they couldn’t afford to ripen. ${c.fruits} young ${plural(c.fruits,'fruit')} remain.`;
+  } else if(ph.id==='playerAbsc'){
+    const c=runAbsc(s,0);
+    s.note=`Your yucca is the first plant, outlined in green. Tap up to ${P.fruitsPerPlant} pollinated flowers to ripen into fruit. Each larva eats ${P.seedsPerLarva} of the fruit’s ${P.seedsPerFruit} seeds, and a fruit feeds at most ${capacity()} larvae. The other yuccas already kept ${c.fruits} fruits.`;
+  } else if(ph.id==='aiChe'){
+    const r=aiCheat(s, ph.part);
+    const who = ph.part==='first' ? `${r.moths} other ${plural(r.moths,'cheater')} arrived first` : ph.part==='rest' ? `The other cheaters came back` : `${r.moths} ${plural(r.moths,'cheater')} arrived`;
+    s.note = r.moths ? `${who} and laid ${r.laid} ${plural(r.laid,'egg')} in young fruit. Cheaters carry no pollen; they rely on fruit that pollinators set.` : 'No other cheaters are flying this season.';
+    if(r.wasted) s.note+=` With no fruit to lay in, ${r.wasted} cheater eggs were wasted.`;
+  } else if(ph.id==='playerChe'){
+    s.eggsLeft=P.cheaterEggs;
+    s.note=`Tap a young fruit to lay one egg. A fruit feeds at most ${capacity()} larvae, and pollinator larvae, which hatched earlier, get first claim on the seeds.`;
+    if(!fruitsOf(s).length) s.note='No fruit set this season, so there’s nowhere to lay. Your eggs are wasted.';
+  } else if(ph.id==='playerLate'){
+    s.note=`Cheaters have laid in young fruit. You can drop a fruit now to kill every larva inside, but you lose its seeds and can’t replace it this season. Tap fruit on your yucca to mark it for dropping.`;
+  } else if(ph.id==='results'){
+    s.result=computeResults(s);
+    recordHistory(S.gen, s.pop, s.result);
+    S.next=nextPop(s.result);
+    s.note='';
+  }
+  render();
+}
+function primaryAction(){
+  const s=S.season; if(!s) return;
+  const ph=phase();
+  if(ph.id==='playerPol' || ph.id==='playerChe'){ s.yourUnlaid=s.eggsLeft; s.eggsLeft=0; }
+  if(ph.id==='playerAbsc'){
+    s.plants[0].forEach((f,i)=>{
+      if(s.keep.has(i)) f.status='fruit';
+      else { f.status='aborted'; f.reason = f.pollinated ? 'chosen' : 'pollen'; }
+    });
+  }
+  if(ph.id==='playerLate'){
+    s.late.forEach(i=>{ const f=s.plants[0][i]; f.status='late'; f.reason='late'; });
+  }
+  if(ph.id==='results'){ advanceGeneration(); return; }
+  s.pi++; enterPhase();
+}
+function advanceGeneration(){
+  S.gen++; S.pop=S.next; S.msg='';
+  if(S.role==='cheater' && S.pop.C===0 && S.pop.P>0){
+    S.pop.C=1; S.msg='Cheaters died out here. A cheater from a neighboring patch flies in, and you play as it.';
+  }
+  startSeason();
+}
+function skipAhead(n){
+  if(S.over) return;
+  if(S.season && phase().id==='results'){ S.gen++; S.pop=S.next; }
+  for(let k=0;k<n;k++){
+    if(S.pop.P===0) break;
+    const s=makeSeason('watch', S.pop);
+    aiPollinate(s,'all'); runAbsc(s,-1); aiCheat(s,'all');
+    const res=computeResults(s);
+    recordHistory(S.gen, S.pop, res);
+    S.pop=nextPop(res); S.gen++;
+  }
+  S.msg = `The computer played ${n} seasons for everyone.`;
+  if(S.role==='cheater' && S.pop.C===0 && S.pop.P>0){ S.pop.C=1; S.msg+=' Cheaters had died out, so one flies in from a neighboring patch for you to play.'; }
+  startSeason();
+}
+function clickFlower(p,i){
+  const s=S.season; if(!s) return;
+  const ph=phase(), f=s.plants[p][i];
+  if(ph.id==='playerPol' && f.status==='flower' && s.eggsLeft>0 && s.visitsLeft>0){
+    const k=Math.min(s.perVisit, s.eggsLeft);
+    for(let e=0;e<k;e++) f.eggs.push({t:'P', you:true, g:s.perVisit});
+    s.eggsLeft-=k; s.visitsLeft--;
+    const what=`Laid ${k} ${plural(k,'egg')}`;
+    if(!f.pollinated && Math.random()<P.success){ f.pollinated=true; s.toast=`${what} and packed in pollen.`; }
+    else if(f.pollinated){ s.toast=`${what}. This flower already had pollen.`; }
+    else { s.toast=`${what}, but the pollen didn’t take.`; }
+    if(s.visitsLeft===0 && s.eggsLeft>0) s.toast+=` That was your last visit; ${s.eggsLeft} ${plural(s.eggsLeft,'egg')} go unlaid.`;
+  } else if(ph.id==='playerChe' && f.status==='fruit' && s.eggsLeft>0){
+    f.eggs.push({t:'C', you:true}); s.eggsLeft--;
+    const n=f.eggs.length;
+    s.toast = n>capacity() ? `Egg laid. This fruit now holds ${n} eggs but can feed only ${capacity()} larvae.` : 'Egg laid in young fruit.';
+  } else if(ph.id==='playerAbsc' && p===0 && f.status==='flower'){
+    if(!f.pollinated){ s.toast='This flower got no pollen, so it can’t make seeds.'; }
+    else if(s.keep.has(i)){ s.keep.delete(i); s.toast='Unselected.'; }
+    else if(s.keep.size>=P.fruitsPerPlant){ s.toast=`You can only afford ${P.fruitsPerPlant} fruits. Unselect one first.`; }
+    else { s.keep.add(i); s.toast=`Selected to ripen. It holds ${f.eggs.length} ${plural(f.eggs.length,'egg')}, so its larvae would eat ${Math.min(f.eggs.length,capacity())*P.seedsPerLarva} of ${P.seedsPerFruit} seeds.`; }
+  } else if(ph.id==='playerLate' && p===0 && f.status==='fruit'){
+    if(s.late.has(i)){ s.late.delete(i); s.toast='This fruit will ripen.'; }
+    else { s.late.add(i); s.toast='Marked to drop.'; }
+  } else return;
+  render();
+}
+function actionable(s, p, f){
+  const id=phase().id;
+  if(id==='playerPol') return f.status==='flower' && s.eggsLeft>0 && s.visitsLeft>0;
+  if(id==='playerChe') return f.status==='fruit' && s.eggsLeft>0;
+  if(id==='playerAbsc') return p===0 && f.status==='flower';
+  if(id==='playerLate') return p===0 && f.status==='fruit';
+  return false;
+}
+
+/* ---------- Rendering ---------- */
+const FATE = {
+  survived:'became larvae', crowded:'were crowded out of full fruit', eggs:'died when a yucca dropped an overloaded flower',
+  pollen:'died in flowers that never got pollen', resources:'died in flowers a yucca couldn’t afford to ripen',
+  chosen:'died in flowers the yucca chose not to ripen', late:'died in fruit the yucca dropped late'
+};
+function fateSentence(fates){
+  const order=['survived','crowded','eggs','resources','pollen','chosen','late'];
+  const parts=order.filter(k=>fates[k]).map(k=>`${fates[k]} ${FATE[k]}`);
+  if(!parts.length) return '';
+  if(parts.length===1) return parts[0]+'.';
+  return parts.slice(0,-1).join(', ')+', and '+parts[parts.length-1]+'.';
+}
+function fmt(x){ return x===null ? 'none flying' : (Math.round(x*10)/10).toString(); }
+
+function feedbackHTML(){
+  const s=S.season, r=s.result;
+  const out=[];
+  const avg=`Pollinators averaged <b>${fmt(r.polPer)}</b> larvae each; cheaters averaged <b>${fmt(r.chePer)}</b>.`;
+  if(S.role==='pollinator' || S.role==='cheater'){
+    out.push(`<p><b>${r.yourL} of your ${r.yourEggs+s.yourUnlaid} eggs became larvae.</b> Of the eggs you laid, ${fateSentence(r.fates)}${s.yourUnlaid?` You didn’t lay ${s.yourUnlaid}.`:''}</p>`);
+    out.push(`<p>${avg}</p>`);
+  } else if(S.role==='yucca'){
+    const mine=r.plantSeeds[0];
+    out.push(`<p><b>Your yucca ripened ${r.myFruits} ${plural(r.myFruits,'fruit')} with ${mine} uneaten seeds.</b> The average yucca made ${Math.round(r.meanSeeds)}.</p>`);
+    if(r.cheKilledLate) out.push(`<p>Dropping fruit killed ${r.cheKilledLate} cheater ${plural(r.cheKilledLate,'egg')}. Fewer cheaters next year helps every yucca in the patch, but only you paid for it in seeds.</p>`);
+    out.push(`<p>${avg}</p>`);
+  } else {
+    out.push(`<p>${avg} The average yucca made ${Math.round(r.meanSeeds)} uneaten seeds.</p>`);
+  }
+  const n=S.next;
+  if(n.P===0) out.push(`<p class="over">No pollinator larvae survived. Next year there will be no one to carry pollen.</p>`);
+  else out.push(`<p class="note">Next year: ${n.P} ${plural(n.P,'pollinator')}, laying an average of ${fmt(meanOf(n.greed))} eggs per visit, and ${n.C} ${plural(n.C,'cheater')}.</p>`);
+  return out.join('');
+}
+
+function chartSVG(series, ymax, yLabel){
+  const W=300, H=110, L=30, R=8, T=8, B=18;
+  const n=S.history.length;
+  const gens=S.history.map(h=>h.gen);
+  const x=i=> n<=1 ? L+(W-L-R)/2 : L + i*(W-L-R)/(n-1);
+  const y=v=> T + (H-T-B)*(1 - v/ymax);
+  let g='';
+  [0, ymax/2, ymax].forEach(v=>{
+    g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)" stroke-width="1"/>`;
+    g+=`<text x="${L-5}" y="${y(v)+3}" text-anchor="end">${yLabel(v)}</text>`;
+  });
+  if(n){
+    g+=`<text x="${x(0)}" y="${H-3}" text-anchor="${n>1?'start':'middle'}">Gen ${gens[0]}</text>`;
+    if(n>1) g+=`<text x="${x(n-1)}" y="${H-3}" text-anchor="end">Gen ${gens[n-1]}</text>`;
+  }
+  series.forEach(sr=>{
+    const pts=sr.values.map((v,i)=> v===null||v===undefined ? null : [x(i), y(Math.min(v,ymax))]);
+    let d=''; let pen=false;
+    pts.forEach(pt=>{ if(!pt){ pen=false; return; } d+=(pen?'L':'M')+pt[0].toFixed(1)+' '+pt[1].toFixed(1)+' '; pen=true; });
+    if(d) g+=`<path d="${d}" fill="none" style="stroke:${sr.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(n<=24) pts.forEach(pt=>{ if(pt) g+=`<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="2.6" style="fill:${sr.color}"/>`; });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+function renderCharts(){
+  const el=document.getElementById('charts');
+  if(!S.history.length){ el.innerHTML='<p class="empty">Finish a season to start the graphs.</p>'; return; }
+  const h=S.history;
+  const maxPer=Math.max(4, ...h.map(r=>Math.max(r.polPer, r.chePer||0)));
+  const ymPer=Math.ceil(maxPer);
+  const maxSeeds=P.seedsPerFruit*P.fruitsPerPlant;
+  el.innerHTML = `
+  <figure class="chart"><figcaption><span>Cheaters as a share of moths</span></figcaption>
+    ${chartSVG([{values:h.map(r=>r.share*100), color:'var(--che)'}], 100, v=>Math.round(v)+'%')}</figure>
+  <figure class="chart"><figcaption><span>Pollinator eggs per visit (average)</span></figcaption>
+    ${chartSVG([{values:h.map(r=>r.greed), color:'var(--pol)'}], P.maxGreed, v=>(Math.round(v*10)/10).toString())}</figure>
+  <figure class="chart"><figcaption><span>Larvae per moth</span>
+    <span class="k"><i style="background:var(--pol)"></i>Pollinator</span><span class="k"><i style="background:var(--che)"></i>Cheater</span></figcaption>
+    ${chartSVG([{values:h.map(r=>r.polPer), color:'var(--pol)'},{values:h.map(r=>r.chePer), color:'var(--che)'}], ymPer, v=>(Math.round(v*10)/10).toString())}</figure>
+  <figure class="chart"><figcaption><span>Uneaten seeds per yucca</span></figcaption>
+    ${chartSVG([{values:h.map(r=>r.meanSeeds), color:'var(--fruit-edge)'}], maxSeeds, v=>Math.round(v).toString())}</figure>`;
+  el.querySelectorAll('svg').forEach((svg,i)=>svg.setAttribute('aria-label', ['Cheater share over generations','Average pollinator eggs per visit over generations','Larvae per moth over generations','Seeds per yucca over generations'][i]));
+}
+
+const ROSETTE='<svg class="rosette" viewBox="0 0 120 30" aria-hidden="true"><path d="M60 30 L14 4 L56 27Z M60 30 L34 0 L58 26Z M60 30 L60 0 L62 26Z M60 30 L86 0 L62 26Z M60 30 L106 4 L64 27Z M60 30 L2 22 L54 29Z M60 30 L118 22 L66 29Z"/></svg>';
+function renderPatch(){
+  const s=S.season, el=document.getElementById('patch');
+  if(!s){ el.innerHTML=''; return; }
+  const showSeeds = phase().id==='results';
+  el.innerHTML = s.plants.map((fl,p)=>{
+    const mine = S.role==='yucca' && p===0;
+    const seeds = showSeeds ? `<span class="seeds">${s.result.plantSeeds[p]} seeds</span>` : `<span class="seeds">${fl.filter(f=>f.status==='fruit').length ? fl.filter(f=>f.status==='fruit').length+' '+plural(fl.filter(f=>f.status==='fruit').length,'fruit') : ''}</span>`;
+    const flowers = fl.map((f,i)=>{
+      const cls=['flower', f.status];
+      const act=actionable(s,p,f); if(act) cls.push('actionable');
+      if(mine && s.keep.has(i) && f.status==='flower') cls.push('keep');
+      if(mine && s.late.has(i) && f.status==='fruit') cls.push('marked');
+      const pips=[...f.eggs].sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0).map(e=>`<span class="pip ${e.t==='C'?'c':''} ${e.you?'you':''} ${showSeeds&&f.status==='fruit'&&e.fate!=='survived'?'dead':''}"></span>`).join('');
+      const nP=f.eggs.filter(e=>e.t==='P').length, nC=f.eggs.length-nP;
+      const st={flower:'open flower', fruit:'young fruit', aborted:'dropped flower', late:'dropped fruit'}[f.status];
+      const label=`Yucca ${p+1}, flower ${i+1}: ${st}, ${f.pollinated?'pollinated':'no pollen'}, ${nP} pollinator ${plural(nP,'egg')}, ${nC} cheater ${plural(nC,'egg')}`;
+      const pos=`grid-row:${Math.floor(i/2)+1};grid-column:${i%2===0?1:3}`;
+      return `<button class="${cls.join(' ')}" style="${pos}" data-p="${p}" data-i="${i}" aria-label="${label}" ${act?'':'aria-disabled="true"'}>${f.pollinated?'<span class="pollen"></span>':''}${pips}${f.status==='aborted'||f.status==='late'?'<span class="x" aria-hidden="true">✕</span>':''}</button>`;
+    }).join('');
+    return `<article class="plant ${mine?'mine':''}"><header><h3>${mine?'Your yucca':'Yucca '+(p+1)}</h3>${seeds}</header>
+      <div class="stalk"><span class="stem"></span>${flowers}</div>${ROSETTE}</article>`;
+  }).join('');
+}
+function render(){
+  const roleName={pollinator:'Pollinator', cheater:'Cheater', yucca:'Yucca', watch:'Watching'}[S.role];
+  document.getElementById('status').innerHTML =
+    `<span class="chip">Generation <b>${S.gen}</b></span><span class="chip pol"><b>${S.pop.P}</b> ${plural(S.pop.P,'pollinator')}${S.pop.P?`, ${fmt(meanOf(S.pop.greed))} eggs per visit`:''}</span><span class="chip che"><b>${S.pop.C}</b> ${plural(S.pop.C,'cheater')}</span><span class="chip">You: <b>${roleName}</b></span>`;
+  const btn=document.getElementById('primary'), fb=document.getElementById('feedback');
+  if(S.over || !S.season){
+    document.getElementById('perVisit').hidden=true;
+    document.getElementById('phaseTitle').textContent='The mutualism collapsed';
+    document.getElementById('phaseList').innerHTML='';
+    document.getElementById('instr').textContent='Pollinators are gone. With no one carrying pollen, no fruit sets, so cheaters have nowhere to lay and yuccas make no seed.';
+    document.getElementById('eggs').textContent=''; document.getElementById('toast').textContent='';
+    fb.innerHTML='<p class="note">Try again with fewer starting cheaters, stricter yuccas, or more eggs per moth in the model settings.</p>';
+    btn.textContent='Start over'; btn.disabled=false; btn.onclick=()=>newGame(S.role);
+    document.getElementById('skip').disabled=true;
+    renderPatch(); renderCharts(); return;
+  }
+  document.getElementById('skip').disabled=false;
+  const s=S.season, ph=phase();
+  document.getElementById('phaseTitle').textContent=`Season ${S.gen}`;
+  document.getElementById('phaseList').innerHTML=s.phases.map((q,k)=>`<li class="${k<s.pi?'done':k===s.pi?'now':''}">${q.label}</li>`).join('');
+  document.getElementById('instr').textContent=(S.msg && s.pi===0 ? S.msg+' ' : '')+s.note;
+  const eggsEl=document.getElementById('eggs');
+  if(ph.id==='playerPol') eggsEl.textContent=`Eggs left: ${s.eggsLeft} of ${P.eggs}. Visits left: ${s.visitsLeft} of ${P.visits}.`;
+  else if(ph.id==='playerChe') eggsEl.textContent=`Eggs left: ${s.eggsLeft} of ${P.cheaterEggs}`;
+  else if(ph.id==='playerAbsc') eggsEl.textContent=`Fruits selected: ${s.keep.size} of ${P.fruitsPerPlant}`;
+  else if(ph.id==='playerLate') eggsEl.textContent=`Fruits marked to drop: ${s.late.size}`;
+  else eggsEl.textContent='';
+  const pv=document.getElementById('perVisit');
+  if(ph.id==='playerPol' && s.visitsLeft>0 && s.eggsLeft>0){
+    pv.hidden=false;
+    pv.querySelector('.pv-buttons').innerHTML=Array.from({length:P.maxGreed},(_,i)=>i+1).map(n=>`<button class="pv ${n===s.perVisit?'on':''}" data-n="${n}" aria-pressed="${n===s.perVisit}">${n}</button>`).join('');
+  } else pv.hidden=true;
+  document.getElementById('toast').textContent=s.toast;
+  fb.innerHTML = ph.id==='results' ? feedbackHTML() : '';
+  const labels={aiPol:'Continue', absc:'Continue', aiChe:'Continue', playerPol:'Done laying eggs', playerChe:'Done laying eggs',
+    playerAbsc:'Ripen selected fruit', playerLate:s.late.size?'Drop marked fruit':'Let all fruit ripen', results: (S.next && S.next.P===0)?'See what happens':'Start next season'};
+  btn.textContent=labels[ph.id]; btn.disabled=false; btn.onclick=primaryAction;
+  renderPatch(); renderCharts();
+}
+
+/* ---------- Wiring ---------- */
+function showGame(){ document.getElementById('roleScreen').hidden=true; document.getElementById('game').hidden=false; }
+function showRoles(){ document.getElementById('roleScreen').hidden=false; document.getElementById('game').hidden=true; document.getElementById('status').innerHTML=''; }
+function fillSettings(){
+  document.getElementById('setP').value=P.startP; document.getElementById('setC').value=P.startC;
+  document.getElementById('setThr').value=String(P.threshold); document.getElementById('setFruits').value=P.fruitsPerPlant;
+  document.getElementById('setEggs').value=P.eggs; document.getElementById('setVisits').value=P.visits; document.getElementById('setSucc').value=Math.round(P.success*100);
+}
+function clampInt(v, lo, hi, d){ const n=parseInt(v,10); return isNaN(n)?d:Math.min(hi,Math.max(lo,n)); }
+function init(){
+  document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{ newGame(b.dataset.role); showGame(); window.scrollTo(0,0); }));
+  document.getElementById('perVisit').addEventListener('click', e=>{ const b=e.target.closest('.pv'); if(b && S.season){ S.season.perVisit=+b.dataset.n; render(); } });
+  document.getElementById('patch').addEventListener('click', e=>{ const b=e.target.closest('.flower'); if(b) clickFlower(+b.dataset.p, +b.dataset.i); });
+  document.getElementById('skip').addEventListener('click', ()=>skipAhead(10));
+  document.getElementById('changeRole').addEventListener('click', showRoles);
+  document.getElementById('apply').addEventListener('click', ()=>{
+    P.startP=clampInt(document.getElementById('setP').value,1,30,10);
+    P.startC=clampInt(document.getElementById('setC').value,0,30,2);
+    P.threshold=clampInt(document.getElementById('setThr').value,0,5,3);
+    P.fruitsPerPlant=clampInt(document.getElementById('setFruits').value,1,8,3);
+    P.eggs=clampInt(document.getElementById('setEggs').value,2,16,12);
+    P.visits=clampInt(document.getElementById('setVisits').value,1,8,3);
+    P.success=clampInt(document.getElementById('setSucc').value,10,100,85)/100;
+    fillSettings(); newGame(S.role);
+  });
+  fillSettings();
+}
+if(typeof document!=='undefined') init();
+</script>
+</body>
+</html>
