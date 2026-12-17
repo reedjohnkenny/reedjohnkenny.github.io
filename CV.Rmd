@@ -130,7 +130,7 @@ Thesis: *A Floristic Study of the Cal Poly Swanton Pacific Ranch, and a New Comb
 <p class="cv-note">Author name in bold; \* denotes an undergraduate co-author I mentored.</p>
 
 <div class="cv-refs">
-**Kenny, R.**, & Potter, D. (in press). Gene flow blurs species boundaries in the *Juncus ensifolius–saximontanus* (Juncaceae) species complex. *Systematic Botany.*
+**Kenny, R.**, & Potter, D. (2026). Gene flow blurs species boundaries in the *Juncus ensifolius–saximontanus* (Juncaceae) species complex. *Systematic Botany.* [doi:10.1600/SYSBOT-25-00012](https://doi.org/10.1600/SYSBOT-25-00012) · [PDF](SBOT_2500012.pdf)
 
 **Kenny, R.**, Johns, J., Pawlak, C., Fricker, A., Yost, J. M., & Ritter, M. (2026). Urban trees and structure loss in the 2025 Eaton and Palisades fires. *Urban Forestry & Urban Greening.* [doi:10.1016/j.ufug.2026.129470](https://doi.org/10.1016/j.ufug.2026.129470) · [PDF](UFUG_Kenny_2026.pdf)
 
